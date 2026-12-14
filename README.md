@@ -1,5 +1,20 @@
 # Proxy Scraper and Checker
 
+## Latest latency report
+
+The benchmark starts every hour from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59.
+
+<!-- proxy-report:start -->
+Updated 2026-12-14 09:39 UTC. Median HTTPS response time to `www.youtube.com`.
+
+Smoke test on a sample of scraped candidates.
+
+| Rank | Proxy | Median (ms) | Successes |
+| ---: | --- | ---: | ---: |
+| 1 | `http://103.173.230.94:8080` | 2034.254 | 1/3 |
+| 2 | `http://140.227.61.201:3128` | 2617.976 | 2/3 |
+<!-- proxy-report:end -->
+
 Collect public HTTP, HTTPS, SOCKS4, and SOCKS5 proxy addresses from multiple sources. Use the latency checker to test HTTP proxies against `https://www.youtube.com/` and rank the ones that respond.
 
 ## Quick start
@@ -29,21 +44,6 @@ python test-and-sort-by-latency.py --input output.txt --output results.txt
 ```
 
 The script sends an HTTPS HEAD request through each HTTP proxy, with certificate verification enabled, and retests each success twice. It writes the proxy address, median time in milliseconds across successful requests, and success count out of three. The results are ordered from fastest to slowest. This measures homepage response time; video playback is outside the test.
-
-### Latest latency report
-
-The benchmark is scheduled for 06:00, 09:00, 12:00, 15:00, 18:00, and 21:00 Tehran time.
-
-<!-- proxy-report:start -->
-Updated 2026-12-14 09:39 UTC. Median HTTPS response time to `www.youtube.com`.
-
-Smoke test on a sample of scraped candidates.
-
-| Rank | Proxy | Median (ms) | Successes |
-| ---: | --- | ---: | ---: |
-| 1 | `http://103.173.230.94:8080` | 2034.254 | 1/3 |
-| 2 | `http://140.227.61.201:3128` | 2617.976 | 2/3 |
-<!-- proxy-report:end -->
 
 ### Run the original checker
 

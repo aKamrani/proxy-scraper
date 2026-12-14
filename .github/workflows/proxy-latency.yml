@@ -2,12 +2,8 @@ name: YouTube proxy latency
 
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - .github/workflows/proxy-latency.yml
   schedule:
-    - cron: '0 6,9,12,15,18,21 * * *'
+    - cron: '0 5-23 * * *'
       timezone: Asia/Tehran
 
 permissions: {}
@@ -31,7 +27,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           time_now="$(TZ=Asia/Tehran date +%H%M)"
-          if [[ "$EVENT_NAME" == schedule ]] && (( 10#$time_now < 500 || 10#$time_now > 2200 )); then
+          if [[ "$EVENT_NAME" == schedule ]] && (( 10#$time_now < 500 || 10#$time_now >= 2359 )); then
             echo "Skipping delayed run outside the benchmark window."
             echo "allowed=false" >> "$GITHUB_OUTPUT"
           else
@@ -47,20 +43,28 @@ jobs:
           RESULT_DIR: ${{ runner.temp }}/proxy-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
+          limit=105m
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            close="$(TZ=Asia/Tehran date -d 'today 23:59:00' +%s)"
+            remaining=$((close - $(date +%s)))
+            if (( remaining <= 0 )); then
+              echo "The Tehran benchmark window closed before testing could begin."
+              exit 1
+            fi
+            if (( remaining < 6300 )); then
+              limit="${remaining}s"
+            fi
+          fi
+          timeout "$limit" bash -e -o pipefail <<'BENCHMARK'
           mkdir -p "$RESULT_DIR"
           python3 -m venv "$RESULT_DIR/venv"
           python="$RESULT_DIR/venv/bin/python"
           "$python" -m pip install -r requirements.txt
-          scrape_options=()
-          report_options=()
-          if [[ "$EVENT_NAME" == push ]]; then
-            scrape_options+=(--limit-per-protocol 24)
-            report_options+=(--sample)
-          fi
-          "$python" proxy_report.py scrape "$RESULT_DIR/proxies.txt" "${scrape_options[@]}"
+          "$python" proxy_report.py scrape "$RESULT_DIR/proxies.txt"
           "$python" test-and-sort-by-latency.py --input "$RESULT_DIR/proxies.txt" --output "$RESULT_DIR/results.txt"
           head -n 6 "$RESULT_DIR/results.txt" > "$RESULT_DIR/top-five.tsv"
-          "$python" proxy_report.py report "$RESULT_DIR/top-five.tsv" "${report_options[@]}"
+          "$python" proxy_report.py report "$RESULT_DIR/top-five.tsv"
+          BENCHMARK
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.window.outputs.allowed == 'true'
         with:
@@ -91,13 +95,8 @@ jobs:
       - name: Update README
         env:
           RESULTS: ${{ runner.temp }}/proxy-report/top-five.tsv
-          EVENT_NAME: ${{ github.event_name }}
         run: |
-          report_options=()
-          if [[ "$EVENT_NAME" == push ]]; then
-            report_options+=(--sample)
-          fi
-          python3 proxy_report.py report "$RESULTS" --readme README.md "${report_options[@]}"
+          python3 proxy_report.py report "$RESULTS" --readme README.md
           git diff --check
           if git diff --quiet -- README.md; then
             exit 0
