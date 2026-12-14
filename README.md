@@ -35,15 +35,14 @@ The script sends an HTTPS HEAD request through each HTTP proxy, with certificate
 The benchmark is scheduled for 06:00, 09:00, 12:00, 15:00, 18:00, and 21:00 Tehran time.
 
 <!-- proxy-report:start -->
-Local smoke test, December 14, 2026 at 09:13 UTC. Of 80 sampled candidates, 7 reached the YouTube homepage and 4 passed all three attempts. Median times are for successful requests.
+Updated 2026-12-14 09:39 UTC. Median HTTPS response time to `www.youtube.com`.
+
+Smoke test on a sample of scraped candidates.
 
 | Rank | Proxy | Median (ms) | Successes |
 | ---: | --- | ---: | ---: |
-| 1 | `http://54.37.231.212:42313` | 1129.534 | 3/3 |
-| 2 | `http://185.191.239.248:3128` | 1239.729 | 3/3 |
-| 3 | `http://20.235.56.94:8080` | 1352.060 | 3/3 |
-| 4 | `http://203.86.122.227:3128` | 1452.172 | 3/3 |
-| 5 | `http://159.195.246.123:3128` | 1873.593 | 2/3 |
+| 1 | `http://103.173.230.94:8080` | 2034.254 | 1/3 |
+| 2 | `http://140.227.61.201:3128` | 2617.976 | 2/3 |
 <!-- proxy-report:end -->
 
 ### Run the original checker
