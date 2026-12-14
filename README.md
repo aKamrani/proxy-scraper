@@ -8,15 +8,15 @@ On the self-hosted runner, the scraper retries unavailable sources through `sock
 The workflow logs the five fastest proxies and passes the report to a separate publisher on the runner machine. The publisher updates this README as `aKamrani` using a token stored only on that machine.
 
 <!-- proxy-report:start -->
-Updated 2026-12-14 10:44 UTC. Median homepage download time to `www.youtube.com`.
+Measured 2026-12-14 14:20 UTC on the self-hosted runner. Median homepage download time to `www.youtube.com`.
 
 | Rank | Proxy | Median (ms) | Successes |
 | ---: | --- | ---: | ---: |
-| 1 | `socks5h://46.38.138.184:1080` | 1646.772 | 3/3 |
-| 2 | `socks5h://5.255.117.127:1080` | 1659.071 | 3/3 |
-| 3 | `socks5h://195.201.246.53:1081` | 1718.708 | 3/3 |
-| 4 | `socks5h://45.77.108.57:1080` | 2168.345 | 3/3 |
-| 5 | `http://41.196.16.233:1976` | 2715.548 | 3/3 |
+| 1 | `http://185.191.239.248:3128` | 1307.887 | 3/3 |
+| 2 | `socks5h://195.69.186.123:1080` | 2413.668 | 3/3 |
+| 3 | `socks5h://5.255.117.127:1080` | 2534.732 | 3/3 |
+| 4 | `http://176.111.37.5:39811` | 3007.039 | 3/3 |
+| 5 | `http://13.203.208.22:40975` | 3290.697 | 3/3 |
 <!-- proxy-report:end -->
 
 Collect public HTTP, HTTPS, SOCKS4, and SOCKS5 proxy addresses from multiple sources. Use the latency checker to test HTTP proxies against `https://www.youtube.com/` and rank the ones that respond.
