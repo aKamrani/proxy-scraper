@@ -30,6 +30,22 @@ python test-and-sort-by-latency.py --input output.txt --output results.txt
 
 The script sends an HTTPS HEAD request through each HTTP proxy, with certificate verification enabled, and retests each success twice. It writes the proxy address, median time in milliseconds across successful requests, and success count out of three. The results are ordered from fastest to slowest. This measures homepage response time; video playback is outside the test.
 
+### Latest latency report
+
+The planned schedule is 06:00, 09:00, 12:00, 15:00, 18:00, and 21:00 Tehran time. Scheduled runs are pending runner setup.
+
+<!-- proxy-report:start -->
+Local smoke test, December 14, 2026 at 09:13 UTC. Of 80 sampled candidates, 7 reached the YouTube homepage and 4 passed all three attempts. Median times are for successful requests.
+
+| Rank | Proxy | Median (ms) | Successes |
+| ---: | --- | ---: | ---: |
+| 1 | `http://54.37.231.212:42313` | 1129.534 | 3/3 |
+| 2 | `http://185.191.239.248:3128` | 1239.729 | 3/3 |
+| 3 | `http://20.235.56.94:8080` | 1352.060 | 3/3 |
+| 4 | `http://203.86.122.227:3128` | 1452.172 | 3/3 |
+| 5 | `http://159.195.246.123:3128` | 1873.593 | 2/3 |
+<!-- proxy-report:end -->
+
 ### Run the original checker
 
 ```bash
