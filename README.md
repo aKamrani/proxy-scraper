@@ -32,7 +32,7 @@ The script sends an HTTPS HEAD request through each HTTP proxy, with certificate
 
 ### Latest latency report
 
-The planned schedule is 06:00, 09:00, 12:00, 15:00, 18:00, and 21:00 Tehran time. Scheduled runs are pending runner setup.
+The benchmark is scheduled for 06:00, 09:00, 12:00, 15:00, 18:00, and 21:00 Tehran time.
 
 <!-- proxy-report:start -->
 Local smoke test, December 14, 2026 at 09:13 UTC. Of 80 sampled candidates, 7 reached the YouTube homepage and 4 passed all three attempts. Median times are for successful requests.

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 YOUTUBE_URL = "https://www.youtube.com/"
 YOUTUBE_HOSTS = {"www.youtube.com"}
+PROXY_SCHEMES = {"http", "https", "socks4a", "socks5h"}
 
 
 def load_proxies(path):
@@ -18,23 +19,28 @@ def load_proxies(path):
         if not line.strip():
             continue
         try:
-            address, port_text = line.strip().split(":")
+            scheme, separator, endpoint = line.strip().partition("://")
+            if not separator:
+                endpoint, scheme = scheme, "http"
+            address, port_text = endpoint.split(":")
             ip = IPv4Address(address)
             port = int(port_text)
-            if not ip.is_global or ip.is_multicast or not 1 <= port <= 65535:
+            if scheme not in PROXY_SCHEMES or not ip.is_global or ip.is_multicast or not 1 <= port <= 65535:
                 raise ValueError
         except ValueError:
             raise ValueError(f"{path}:{number}: expected a public IPv4 address and port") from None
-        proxies[f"{ip}:{port}"] = None
+        key = f"{ip}:{port}"
+        proxies[key if scheme == "http" else f"{scheme}://{key}"] = None
     return list(proxies)
 
 
 def measure(proxy):
+    proxy_url = proxy if "://" in proxy else f"http://{proxy}"
+    is_connect_proxy = proxy_url.startswith(("http://", "https://"))
     result = subprocess.run(
         [
-            "curl", "-q", "--silent", "--head", "--location", "--max-redirs", "3",
-            "--proto-redir", "=https", "--connect-timeout", "5", "--max-time", "10",
-            "--noproxy", "", "--proxy", f"http://{proxy}", "--output", "/dev/null",
+            "curl", "-q", "--silent", "--head", "--connect-timeout", "5", "--max-time", "10",
+            "--noproxy", "", "--proxy", proxy_url, "--output", "/dev/null",
             "--write-out", "%{http_connect} %{http_code} %{time_total} %{url_effective}",
             YOUTUBE_URL,
         ],
@@ -44,7 +50,7 @@ def measure(proxy):
     if result.returncode:
         return None
     tunnel, status, elapsed, url = result.stdout.split(maxsplit=3)
-    if tunnel == "200" and status == "200" and urlsplit(url).hostname in YOUTUBE_HOSTS:
+    if (not is_connect_proxy or tunnel == "200") and status == "200" and urlsplit(url).hostname in YOUTUBE_HOSTS:
         return float(elapsed) * 1_000
     return None
 
@@ -68,7 +74,7 @@ def write_results(path, ranked):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Rank HTTP proxies by HTTPS response time to YouTube.")
+    parser = argparse.ArgumentParser(description="Rank proxies by HTTPS response time to YouTube.")
     parser.add_argument("-i", "--input", type=Path, default=Path("output.txt"))
     parser.add_argument("-o", "--output", type=Path, default=Path("results.txt"))
     args = parser.parse_args()
