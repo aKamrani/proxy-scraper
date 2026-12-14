@@ -37,6 +37,25 @@ python proxyScraper.py -p http -o output.txt -v
 
 The scraper writes one address per line in `IP:port` format and removes duplicates. Choose `http`, `https`, `socks`, `socks4`, or `socks5` with `-p`. The `socks` option also queries SOCKS4 and SOCKS5 sources.
 
+### Proxy sources
+
+Types below describe how this project uses each source. Some providers offer additional types that the scraper does not request.
+
+| Source | Proxy types used |
+| --- | --- |
+| sslproxies.org | HTTP, HTTPS |
+| free-proxy-list.net | HTTP |
+| us-proxy.org | HTTP |
+| socks-proxy.net | SOCKS4, SOCKS5 |
+| proxyscrape.com | HTTP, SOCKS4, SOCKS5 |
+| proxy-list.download | HTTP, HTTPS |
+| geonode.com | SOCKS4, SOCKS5 (the scraper checks the general feed as SOCKS candidates) |
+| spys.me | HTTP, SOCKS4, SOCKS5 |
+| freeproxy.lunaproxy.com | HTTP |
+| GitHub: `proxifly/free-proxy-list` | HTTP, SOCKS4, SOCKS5 |
+| GitHub: `monosans/proxy-list` | HTTP, SOCKS4, SOCKS5 |
+| GitHub: `zloi-user/hideip.me` | HTTP, HTTPS, SOCKS4, SOCKS5 |
+
 ### Rank proxies by YouTube response time
 
 With `curl` installed, run:

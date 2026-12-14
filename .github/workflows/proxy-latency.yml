@@ -88,16 +88,14 @@ jobs:
     if: needs.measure.outputs.allowed == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     needs: measure
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Verify publisher account
         env:
           GH_TOKEN: ${{ secrets.README_PUBLISH_TOKEN }}
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::notice::README_PUBLISH_TOKEN is unset; publishing with the GitHub Actions account."
-            exit 0
+            echo "::error::Set the README_PUBLISH_TOKEN repository secret to publish as aKamrani."
+            exit 1
           fi
           account="$(gh api user --jq .login)"
           if [[ "${account,,}" != akamrani ]]; then
@@ -107,7 +105,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.repository.default_branch }}
-          token: ${{ secrets.README_PUBLISH_TOKEN || github.token }}
+          token: ${{ secrets.README_PUBLISH_TOKEN }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: youtube-proxy-top-five
@@ -115,18 +113,13 @@ jobs:
       - name: Update README
         env:
           RESULTS: ${{ runner.temp }}/proxy-report/top-five.tsv
-          PUBLISHER: ${{ secrets.README_PUBLISH_TOKEN != '' && 'aKamrani' || 'github-actions[bot]' }}
         run: |
           python3 proxy_report.py report "$RESULTS" --readme README.md
           git diff --check
           if git diff --quiet -- README.md; then
             exit 0
           fi
-          case "$PUBLISHER" in
-            aKamrani) email=65583848+aKamrani@users.noreply.github.com ;;
-            *) email=41898282+github-actions[bot]@users.noreply.github.com ;;
-          esac
-          git -c user.name="$PUBLISHER" \
-              -c user.email="$email" \
+          git -c user.name=aKamrani \
+              -c user.email=65583848+aKamrani@users.noreply.github.com \
               commit -m "Update YouTube proxy latency report" -- README.md
           git push
