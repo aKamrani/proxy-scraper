@@ -6,14 +6,15 @@ The benchmark starts every hour from 05:00 through 23:00 Tehran time. Scheduled 
 On `delta-pc`, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
 
 <!-- proxy-report:start -->
-Updated 2026-12-14 09:39 UTC. Median HTTPS response time to `www.youtube.com`.
-
-Smoke test on a sample of scraped candidates.
+Updated 2026-12-14 10:44 UTC. Median homepage download time to `www.youtube.com`.
 
 | Rank | Proxy | Median (ms) | Successes |
 | ---: | --- | ---: | ---: |
-| 1 | `http://103.173.230.94:8080` | 2034.254 | 1/3 |
-| 2 | `http://140.227.61.201:3128` | 2617.976 | 2/3 |
+| 1 | `socks5h://46.38.138.184:1080` | 1646.772 | 3/3 |
+| 2 | `socks5h://5.255.117.127:1080` | 1659.071 | 3/3 |
+| 3 | `socks5h://195.201.246.53:1081` | 1718.708 | 3/3 |
+| 4 | `socks5h://45.77.108.57:1080` | 2168.345 | 3/3 |
+| 5 | `http://41.196.16.233:1976` | 2715.548 | 3/3 |
 <!-- proxy-report:end -->
 
 Collect public HTTP, HTTPS, SOCKS4, and SOCKS5 proxy addresses from multiple sources. Use the latency checker to test HTTP proxies against `https://www.youtube.com/` and rank the ones that respond.
