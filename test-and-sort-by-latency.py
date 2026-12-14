@@ -34,14 +34,15 @@ def load_proxies(path):
     return list(proxies)
 
 
-def measure(proxy):
+def measure(proxy, download=False):
     proxy_url = proxy if "://" in proxy else f"http://{proxy}"
     is_connect_proxy = proxy_url.startswith(("http://", "https://"))
     result = subprocess.run(
         [
-            "curl", "-q", "--silent", "--head", "--connect-timeout", "5", "--max-time", "10",
+            "curl", "-q", "--silent", "--connect-timeout", "5", "--max-time", "10",
+            *(["--max-filesize", "4194304"] if download else ["--head"]),
             "--noproxy", "", "--proxy", proxy_url, "--output", "/dev/null",
-            "--write-out", "%{http_connect} %{http_code} %{time_total} %{url_effective}",
+            "--write-out", "%{http_connect}\n%{http_code}\n%{time_total}\n%{url_effective}\n%{size_download}\n%{content_type}",
             YOUTUBE_URL,
         ],
         capture_output=True,
@@ -49,19 +50,22 @@ def measure(proxy):
     )
     if result.returncode:
         return None
-    tunnel, status, elapsed, url = result.stdout.split(maxsplit=3)
-    if (not is_connect_proxy or tunnel == "200") and status == "200" and urlsplit(url).hostname in YOUTUBE_HOSTS:
-        return float(elapsed) * 1_000
-    return None
+    tunnel, status, elapsed, url, size, content_type = result.stdout.split("\n", 5)
+    if (is_connect_proxy and tunnel != "200") or status != "200" or urlsplit(url).hostname not in YOUTUBE_HOSTS:
+        return None
+    if download and (int(size) == 0 or content_type.split(";", 1)[0].strip().lower() != "text/html"):
+        return None
+    return float(elapsed) * 1_000
 
 
-def retest(proxy, initial):
-    samples = [initial]
+def retest(proxy):
+    downloads = []
     for _ in range(2):
-        elapsed = measure(proxy)
-        if elapsed is not None:
-            samples.append(elapsed)
-    return median(samples), len(samples), proxy
+        elapsed = measure(proxy, download=True)
+        if elapsed is None:
+            return None
+        downloads.append(elapsed)
+    return median(downloads), 3, proxy
 
 
 def write_results(path, ranked):
@@ -89,27 +93,26 @@ def main():
     if not proxies:
         parser.error("input has no proxies")
 
-    passed = {}
+    passed = set()
     print(f"Testing {len(proxies)} proxies against {YOUTUBE_URL}", flush=True)
     with ThreadPoolExecutor(max_workers=96) as pool:
         pending = {pool.submit(measure, proxy): proxy for proxy in proxies}
         for count, future in enumerate(as_completed(pending), 1):
             elapsed = future.result()
             if elapsed is not None:
-                passed[pending[future]] = elapsed
+                passed.add(pending[future])
             if count % 500 == 0 or count == len(proxies):
                 print(f"Checked {count}/{len(proxies)}; {len(passed)} passed", flush=True)
 
     print(f"Retesting {len(passed)} proxies twice", flush=True)
     with ThreadPoolExecutor(max_workers=16) as pool:
-        pending = [pool.submit(retest, proxy, initial) for proxy, initial in passed.items()]
+        pending = [pool.submit(retest, proxy) for proxy in passed]
         ranked = sorted(
-            (future.result() for future in as_completed(pending)),
+            (row for row in (future.result() for future in as_completed(pending)) if row is not None),
             key=lambda row: (round(row[0], 3), -row[1], row[2]),
         )
     write_results(args.output, ranked)
-    reliable = sum(successes == 3 for _, successes, _ in ranked)
-    print(f"Saved {len(ranked)} proxies to {args.output}; {reliable} passed all three attempts")
+    print(f"Saved {len(ranked)} proxies to {args.output}; each passed HEAD and both GET requests")
 
 
 if __name__ == "__main__":

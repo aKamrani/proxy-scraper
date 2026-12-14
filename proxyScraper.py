@@ -26,6 +26,7 @@ class Scraper:
 
     async def scrape(self, client):
         response = await self.get_response(client)
+        response.raise_for_status()
         proxies = await self.handle(response)
         pattern = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?")
         return re.findall(pattern, proxies)
@@ -76,6 +77,13 @@ class GeoNodeScraper(Scraper):
 
     def get_url(self, **kwargs):
         return super().get_url(limit=self.limit, page=self.page, sort_by=self.sort_by, sort_type=self.sort_type, **kwargs)
+
+    async def handle(self, response):
+        return "\n".join(
+            f"{entry['ip']}:{entry['port']}"
+            for entry in response.json().get("data", [])
+            if entry.get("ip") and entry.get("port")
+        )
 
 # From proxy-list.download
 class ProxyListDownloadScraper(Scraper):
@@ -151,10 +159,10 @@ scrapers = [
     ProxyListDownloadScraper("http", "elite"),
     ProxyListDownloadScraper("http", "transparent"),
     ProxyListDownloadScraper("http", "anonymous"),
-    GeneralTableScraper("https", "http://sslproxies.org"),
-    GeneralTableScraper("http", "http://free-proxy-list.net"),
-    GeneralTableScraper("http", "http://us-proxy.org"),
-    GeneralTableScraper("socks", "http://socks-proxy.net"),
+    GeneralTableScraper("https", "https://sslproxies.org"),
+    GeneralTableScraper("http", "https://free-proxy-list.net"),
+    GeneralTableScraper("http", "https://us-proxy.org"),
+    GeneralTableScraper("socks", "https://socks-proxy.net"),
     GeneralDivScraper("http", "https://freeproxy.lunaproxy.com/"),
     GitHubScraper("http", "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt"),
     GitHubScraper("socks4", "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt"),

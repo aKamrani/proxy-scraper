@@ -2,6 +2,12 @@ name: YouTube proxy latency
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - proxy_report.py
+      - proxyScraper.py
+      - test-and-sort-by-latency.py
   schedule:
     - cron: '0 5-23 * * *'
       timezone: Asia/Tehran
@@ -27,7 +33,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           time_now="$(TZ=Asia/Tehran date +%H%M)"
-          if [[ "$EVENT_NAME" == schedule ]] && (( 10#$time_now < 500 || 10#$time_now >= 2359 )); then
+          if [[ "$EVENT_NAME" != workflow_dispatch ]] && (( 10#$time_now < 500 || 10#$time_now >= 2359 )); then
             echo "Skipping delayed run outside the benchmark window."
             echo "allowed=false" >> "$GITHUB_OUTPUT"
           else
@@ -44,7 +50,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           limit=105m
-          if [[ "$EVENT_NAME" == schedule ]]; then
+          if [[ "$EVENT_NAME" != workflow_dispatch ]]; then
             close="$(TZ=Asia/Tehran date -d 'today 23:59:00' +%s)"
             remaining=$((close - $(date +%s)))
             if (( remaining <= 0 )); then
@@ -60,7 +66,7 @@ jobs:
           python3 -m venv "$RESULT_DIR/venv"
           python="$RESULT_DIR/venv/bin/python"
           "$python" -m pip install -r requirements.txt
-          "$python" proxy_report.py scrape "$RESULT_DIR/proxies.txt"
+          "$python" proxy_report.py scrape "$RESULT_DIR/proxies.txt" --fallback-proxy socks5h://127.0.0.1:10808
           "$python" test-and-sort-by-latency.py --input "$RESULT_DIR/proxies.txt" --output "$RESULT_DIR/results.txt"
           head -n 6 "$RESULT_DIR/results.txt" > "$RESULT_DIR/top-five.tsv"
           "$python" proxy_report.py report "$RESULT_DIR/top-five.tsv"
@@ -85,9 +91,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Verify publisher account
+        env:
+          GH_TOKEN: ${{ secrets.README_PUBLISH_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::README_PUBLISH_TOKEN is unset; publishing with the GitHub Actions account."
+            exit 0
+          fi
+          account="$(gh api user --jq .login)"
+          if [[ "${account,,}" != akamrani ]]; then
+            echo "::error::README_PUBLISH_TOKEN must belong to aKamrani."
+            exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.repository.default_branch }}
+          token: ${{ secrets.README_PUBLISH_TOKEN || github.token }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: youtube-proxy-top-five
@@ -95,13 +115,18 @@ jobs:
       - name: Update README
         env:
           RESULTS: ${{ runner.temp }}/proxy-report/top-five.tsv
+          PUBLISHER: ${{ secrets.README_PUBLISH_TOKEN != '' && 'aKamrani' || 'github-actions[bot]' }}
         run: |
           python3 proxy_report.py report "$RESULTS" --readme README.md
           git diff --check
           if git diff --quiet -- README.md; then
             exit 0
           fi
-          git -c user.name=github-actions[bot] \
-              -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+          case "$PUBLISHER" in
+            aKamrani) email=65583848+aKamrani@users.noreply.github.com ;;
+            *) email=41898282+github-actions[bot]@users.noreply.github.com ;;
+          esac
+          git -c user.name="$PUBLISHER" \
+              -c user.email="$email" \
               commit -m "Update YouTube proxy latency report" -- README.md
           git push

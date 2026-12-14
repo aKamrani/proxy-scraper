@@ -7,6 +7,7 @@ from ipaddress import IPv4Address
 from pathlib import Path
 import random
 import re
+from urllib.parse import urlsplit
 
 
 SOURCE_SCHEMES = {
@@ -21,29 +22,66 @@ REPORT_END = "<!-- proxy-report:end -->"
 ENDPOINT = re.compile(r"(?:(?:https|socks4a|socks5h)://)?[0-9.]+:[0-9]+")
 
 
-async def scrape_all(output, limit_per_protocol):
+def public_endpoints(candidates):
+    for candidate in candidates:
+        try:
+            address, port_text = candidate.split(":")
+            address = IPv4Address(address)
+            port = int(port_text)
+        except ValueError:
+            continue
+        if address.is_global and not address.is_multicast and 1 <= port <= 65535:
+            yield f"{address}:{port}"
+
+
+async def scrape_all(output, limit_per_protocol, fallback_proxy):
     import httpx
     from proxyScraper import scrapers
 
     async def collect(scraper, client):
         try:
-            return await scraper.scrape(client)
-        except (httpx.HTTPError, AttributeError):
-            return []
+            endpoints = set(public_endpoints(await scraper.scrape(client)))
+            return endpoints, "no usable entries"
+        except httpx.HTTPStatusError as error:
+            return set(), f"HTTP {error.response.status_code}"
+        except (httpx.HTTPError, AttributeError, TypeError, ValueError) as error:
+            return set(), type(error).__name__
 
-    async with httpx.AsyncClient(follow_redirects=True) as client:
-        batches = await asyncio.gather(*(collect(scraper, client) for scraper in scrapers))
     endpoints = set()
-    for scraper, batch in zip(scrapers, batches):
-        for candidate in batch:
-            try:
-                address, port_text = candidate.split(":")
-                address = IPv4Address(address)
-                port = int(port_text)
-            except ValueError:
-                continue
-            if address.is_global and not address.is_multicast and 1 <= port <= 65535:
-                endpoints.update(f"{scheme}://{address}:{port}" for scheme in SOURCE_SCHEMES[scraper.method])
+    options = {"follow_redirects": True, "trust_env": False}
+    async with httpx.AsyncClient(timeout=6.0, **options) as direct:
+        batches = await asyncio.gather(*(collect(scraper, direct) for scraper in scrapers))
+    fallback = {}
+    if fallback_proxy:
+        retries = [index for index, (batch, _) in enumerate(batches) if not batch]
+        host_locks = defaultdict(asyncio.Lock)
+
+        async def retry(scraper, client):
+            host = urlsplit(scraper.get_url()).hostname
+            async with host_locks[host]:
+                batch, reason = await collect(scraper, client)
+                if not batch and reason in {"ConnectTimeout", "ReadTimeout", "RemoteProtocolError"}:
+                    return await collect(scraper, client)
+                return batch, reason
+
+        async with httpx.AsyncClient(proxy=fallback_proxy, timeout=15.0, **options) as client:
+            fallback = dict(zip(retries, await asyncio.gather(*(retry(scrapers[index], client) for index in retries))))
+
+    unavailable = 0
+    for index, (scraper, (batch, reason)) in enumerate(zip(scrapers, batches)):
+        source = f"{scraper.method} {scraper.get_url()}"
+        route = "direct"
+        if not batch and index in fallback:
+            print(f"{source}: direct fetch returned {reason}; tried SOCKS fallback")
+            batch, reason = fallback[index]
+            route = "SOCKS fallback"
+        if not batch:
+            unavailable += 1
+            print(f"{source}: unavailable ({reason})")
+            continue
+        print(f"{source}: {len(batch)} usable addresses via {route}")
+        endpoints.update(f"{scheme}://{endpoint}" for scheme in SOURCE_SCHEMES[scraper.method] for endpoint in batch)
+    print(f"Sources available: {len(scrapers) - unavailable}/{len(scrapers)}")
     if not endpoints:
         raise SystemExit("No usable proxy candidates were scraped")
     print(f"Scraped {len(endpoints)} unique proxy and protocol combinations")
@@ -69,9 +107,10 @@ def render_report(results, sample):
         if not (ENDPOINT.fullmatch(proxy) and re.fullmatch(r"[0-9]+\.[0-9]{3}", latency)
                 and successes in {"1/3", "2/3", "3/3"}):
             raise ValueError("Malformed proxy result")
-        ranked.append((float(latency), proxy, successes))
+        if successes == "3/3":
+            ranked.append((float(latency), proxy, successes))
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lines = [f"Updated {stamp}. Median HTTPS response time to `www.youtube.com`.", ""]
+    lines = [f"Updated {stamp}. Median homepage download time to `www.youtube.com`.", ""]
     if sample:
         lines.extend(["Smoke test on a sample of scraped candidates.", ""])
     if ranked:
@@ -80,7 +119,7 @@ def render_report(results, sample):
             url = proxy if "://" in proxy else f"http://{proxy}"
             lines.append(f"| {rank} | `{url}` | {latency:.3f} | {successes} |")
     else:
-        lines.append("No proxy reached the YouTube homepage in this run.")
+        lines.append("No proxy passed all three YouTube homepage checks in this run.")
     return "\n".join(lines)
 
 
@@ -90,12 +129,13 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("--readme", type=Path)
     parser.add_argument("--limit-per-protocol", type=int)
+    parser.add_argument("--fallback-proxy", help="Proxy used for sources that fail the direct fetch")
     parser.add_argument("--sample", action="store_true")
     args = parser.parse_args()
     if args.operation == "scrape":
         if args.limit_per_protocol is not None and args.limit_per_protocol < 1:
             parser.error("--limit-per-protocol must be positive")
-        asyncio.run(scrape_all(args.file, args.limit_per_protocol))
+        asyncio.run(scrape_all(args.file, args.limit_per_protocol, args.fallback_proxy))
         return
     report = render_report(args.file, args.sample)
     print(report)

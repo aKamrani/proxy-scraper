@@ -3,6 +3,7 @@
 ## Latest latency report
 
 The benchmark starts every hour from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59.
+On `delta-pc`, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
 
 <!-- proxy-report:start -->
 Updated 2026-12-14 09:39 UTC. Median HTTPS response time to `www.youtube.com`.
@@ -43,7 +44,7 @@ With `curl` installed, run:
 python test-and-sort-by-latency.py --input output.txt --output results.txt
 ```
 
-The script sends an HTTPS HEAD request through each HTTP proxy, with certificate verification enabled, and retests each success twice. It writes the proxy address, median time in milliseconds across successful requests, and success count out of three. The results are ordered from fastest to slowest. This measures homepage response time; video playback is outside the test.
+The checker screens each proxy with an HTTPS HEAD request, then tries to download the YouTube homepage twice through each proxy that passes. It only ranks proxies that pass all three checks, using the median of the two completed downloads. The results reflect the runner's network at the time of testing. Video playback is outside the test.
 
 ### Run the original checker
 
