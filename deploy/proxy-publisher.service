@@ -1,0 +1,16 @@
+[Unit]
+Description=Publish the YouTube proxy report to GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/proxy-publisher/publish-report.py
+LoadCredential=github-token:/etc/proxy-publisher.token
+DynamicUser=yes
+StateDirectory=proxy-publisher
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+TimeoutStartSec=180

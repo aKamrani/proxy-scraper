@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a completed proxy benchmark report
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target
