@@ -3,9 +3,9 @@
 ## Latest latency report
 
 The benchmark starts every hour from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59.
-On `delta-pc`, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
+On the self-hosted runner, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
 
-The workflow logs the five fastest proxies and passes the report to a separate publisher on `delta-pc`. The publisher updates this README as `aKamrani` using a token stored only on that machine.
+The workflow logs the five fastest proxies and passes the report to a separate publisher on the runner machine. The publisher updates this README as `aKamrani` using a token stored only on that machine.
 
 <!-- proxy-report:start -->
 Updated 2026-12-14 10:44 UTC. Median homepage download time to `www.youtube.com`.

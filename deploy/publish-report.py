@@ -35,7 +35,7 @@ def verify_account():
         connection.request("GET", "/user", headers={
             "Authorization": "Bearer " + credential(),
             "Accept": "application/vnd.github+json",
-            "User-Agent": "delta-pc-proxy-publisher",
+            "User-Agent": "youtube-proxy-publisher",
         })
         response = connection.getresponse()
         if response.status != 200:
@@ -59,7 +59,7 @@ def render():
     if not rows or rows[0] != HEADER or len(rows) > 6:
         raise ValueError("Invalid report header or row count")
     timestamp = datetime.fromtimestamp(metadata.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lines = [f"Measured {timestamp} on `delta-pc`. Median homepage download time to `www.youtube.com`.", ""]
+    lines = [f"Measured {timestamp} on the self-hosted runner. Median homepage download time to `www.youtube.com`.", ""]
     if len(rows) == 1:
         lines.append("No proxy passed all three YouTube homepage checks in this run.")
     else:
