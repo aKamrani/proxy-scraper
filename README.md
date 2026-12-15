@@ -5,13 +5,13 @@
 <!-- proxy-report:start -->
 | Rank | Proxy | Median (ms) | Successes |
 | ---: | --- | ---: | ---: |
-| 1 | `socks5h://212.118.41.183:1080` | 1149.066 | 3/3 |
-| 2 | `http://179.253.72.49:1080` | 1547.869 | 3/3 |
-| 3 | `socks4a://46.38.138.184:1080` | 1616.436 | 3/3 |
-| 4 | `socks5h://46.38.138.184:1080` | 1653.506 | 3/3 |
-| 5 | `http://41.196.16.233:1981` | 2563.561 | 3/3 |
+| 1 | `socks5h://46.38.138.184:1080` | 1241.312 | 3/3 |
+| 2 | `http://51.17.99.116:8084` | 1757.346 | 3/3 |
+| 3 | `socks5h://107.174.30.93:1080` | 2712.495 | 3/3 |
+| 4 | `http://176.111.37.5:39811` | 2824.112 | 3/3 |
+| 5 | `http://217.52.247.83:1981` | 3135.249 | 3/3 |
 
-Measured 2026-12-15 07:45 UTC (2026-12-15 11:15 Tehran time, `Asia/Tehran`) on the self-hosted runner. Median homepage download time to `www.youtube.com`.
+Measured 2026-12-15 08:45 UTC (2026-12-15 12:15 Tehran time, `Asia/Tehran`) on the self-hosted runner. Median homepage download time to `www.youtube.com`.
 <!-- proxy-report:end -->
 
 The runner's systemd timer triggers the GitHub Actions benchmark hourly from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59 Tehran time. The timer uses a local token with **Actions: Read and write** access to this repository.
