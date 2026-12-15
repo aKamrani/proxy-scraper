@@ -10,8 +10,7 @@ on:
       - proxyScraper.py
       - test-and-sort-by-latency.py
   schedule:
-    - cron: '0 5-23 * * *'
-      timezone: Asia/Tehran
+    - cron: '30 1-19 * * *'
 
 permissions: {}
 
