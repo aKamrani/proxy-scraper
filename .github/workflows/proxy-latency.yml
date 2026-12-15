@@ -78,7 +78,7 @@ jobs:
           path: ${{ runner.temp }}/proxy-benchmark-${{ github.run_id }}-${{ github.run_attempt }}/top-five.tsv
           if-no-files-found: error
           retention-days: 1
-      - name: Hand off README report to local publisher
+      - name: Publish README and verify the push
         if: steps.window.outputs.allowed == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           REPORT: ${{ runner.temp }}/proxy-benchmark-${{ github.run_id }}-${{ github.run_attempt }}/top-five.tsv
@@ -87,7 +87,17 @@ jobs:
           pending="$(mktemp "$inbox/.report.XXXXXX")"
           trap 'unlink "$pending" 2>/dev/null || true' EXIT
           install -m 0644 "$REPORT" "$pending"
+          digest="$(python3 -c 'import hashlib, pathlib, sys; path = pathlib.Path(sys.argv[1]); print(hashlib.sha256(f"{path.stat().st_mtime_ns}:".encode() + path.read_bytes()).hexdigest())' "$pending")"
           mv -T -- "$pending" "$inbox/top-five.tsv"
+          for (( attempt=0; attempt<36; attempt++ )); do
+            if [[ -r /run/proxy-publisher/published ]] && [[ "$(< /run/proxy-publisher/published)" == "$digest" ]]; then
+              echo "README publication confirmed."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The benchmark completed, but the README publisher did not confirm a push. Check proxy-publisher.service on the runner."
+          exit 1
       - name: Clean up benchmark files
         if: always()
         env:

@@ -130,12 +130,16 @@ def main():
     except FileNotFoundError:
         return
     state = Path(os.environ["STATE_DIRECTORY"]) / "last-report"
-    if state.exists() and state.read_text() == digest:
-        return
-    verify_account()
-    with tempfile.TemporaryDirectory() as directory:
-        publish(report, directory)
-    state.write_text(digest)
+    if not state.exists() or state.read_text() != digest:
+        verify_account()
+        with tempfile.TemporaryDirectory() as directory:
+            publish(report, directory)
+        state.write_text(digest)
+    receipt = Path(os.environ["RUNTIME_DIRECTORY"]) / "published"
+    pending = receipt.with_suffix(".tmp")
+    pending.write_text(digest + "\n")
+    pending.chmod(0o644)
+    pending.replace(receipt)
 
 
 if __name__ == "__main__":
