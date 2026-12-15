@@ -8,15 +8,15 @@ On the self-hosted runner, the scraper retries unavailable sources through `sock
 The workflow logs the five fastest proxies and waits for the runner's publisher to confirm the README update. The publisher pushes as `aKamrani`. Its token stays on the runner and needs **Contents: Read and write** in addition to the timer's **Actions: Read and write**. On the runner, use `sudo /usr/local/libexec/proxy-publisher/configure-proxy-token.py` to validate and install a replacement.
 
 <!-- proxy-report:start -->
-Measured 2026-12-14 14:20 UTC on the self-hosted runner. Median homepage download time to `www.youtube.com`.
+Measured 2026-12-15 07:45 UTC on the self-hosted runner. Median homepage download time to `www.youtube.com`.
 
 | Rank | Proxy | Median (ms) | Successes |
 | ---: | --- | ---: | ---: |
-| 1 | `http://185.191.239.248:3128` | 1307.887 | 3/3 |
-| 2 | `socks5h://195.69.186.123:1080` | 2413.668 | 3/3 |
-| 3 | `socks5h://5.255.117.127:1080` | 2534.732 | 3/3 |
-| 4 | `http://176.111.37.5:39811` | 3007.039 | 3/3 |
-| 5 | `http://13.203.208.22:40975` | 3290.697 | 3/3 |
+| 1 | `socks5h://212.118.41.183:1080` | 1149.066 | 3/3 |
+| 2 | `http://179.253.72.49:1080` | 1547.869 | 3/3 |
+| 3 | `socks4a://46.38.138.184:1080` | 1616.436 | 3/3 |
+| 4 | `socks5h://46.38.138.184:1080` | 1653.506 | 3/3 |
+| 5 | `http://41.196.16.233:1981` | 2563.561 | 3/3 |
 <!-- proxy-report:end -->
 
 Collect public HTTP, HTTPS, SOCKS4, and SOCKS5 proxy addresses from multiple sources. Use the latency checker to test HTTP proxies against `https://www.youtube.com/` and rank the ones that respond.
