@@ -135,7 +135,7 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             publish(report, directory)
         state.write_text(digest)
-    receipt = Path(os.environ["RUNTIME_DIRECTORY"]) / "published"
+    receipt = Path(os.environ["RECEIPT_DIRECTORY"]) / "published"
     pending = receipt.with_suffix(".tmp")
     pending.write_text(digest + "\n")
     pending.chmod(0o644)
