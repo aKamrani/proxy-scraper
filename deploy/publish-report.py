@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from zoneinfo import ZoneInfo
 from http.client import HTTPSConnection
 
 
@@ -58,8 +59,10 @@ def render():
     rows = list(csv.reader(io.StringIO(payload.decode("ascii")), delimiter="\t"))
     if not rows or rows[0] != HEADER or len(rows) > 6:
         raise ValueError("Invalid report header or row count")
-    timestamp = datetime.fromtimestamp(metadata.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lines = [f"Measured {timestamp} on the self-hosted runner. Median homepage download time to `www.youtube.com`.", ""]
+    measured = datetime.fromtimestamp(metadata.st_mtime, timezone.utc)
+    utc_time = measured.strftime("%Y-%m-%d %H:%M UTC")
+    tehran_time = measured.astimezone(ZoneInfo("Asia/Tehran")).strftime("%Y-%m-%d %H:%M")
+    lines = []
     if len(rows) == 1:
         lines.append("No proxy passed all three YouTube homepage checks in this run.")
     else:
@@ -73,6 +76,11 @@ def render():
             if not address.is_global or address.is_multicast or not 1 <= int(port) <= 65535:
                 raise ValueError("Invalid public proxy endpoint")
             lines.append(f"| {rank} | `{scheme or 'http'}://{address}:{int(port)}` | {latency} | 3/3 |")
+    lines.extend((
+        "",
+        f"Measured {utc_time} ({tehran_time} Tehran time, `Asia/Tehran`) on the self-hosted runner. "
+        "Median homepage download time to `www.youtube.com`.",
+    ))
     digest = hashlib.sha256(f"{metadata.st_mtime_ns}:".encode() + payload).hexdigest()
     return "\n".join(lines), digest
 

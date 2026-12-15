@@ -2,14 +2,7 @@
 
 ## Latest latency report
 
-The runner's systemd timer triggers the GitHub Actions benchmark hourly from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59 Tehran time. The timer uses a local token with **Actions: Read and write** access to this repository.
-On the self-hosted runner, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
-
-The workflow logs the five fastest proxies and waits for the runner's publisher to confirm the README update. The publisher pushes as `aKamrani`. Its token stays on the runner and needs **Contents: Read and write** in addition to the timer's **Actions: Read and write**. On the runner, use `sudo /usr/local/libexec/proxy-publisher/configure-proxy-token.py` to validate and install a replacement.
-
 <!-- proxy-report:start -->
-Measured 2026-12-15 07:45 UTC on the self-hosted runner. Median homepage download time to `www.youtube.com`.
-
 | Rank | Proxy | Median (ms) | Successes |
 | ---: | --- | ---: | ---: |
 | 1 | `socks5h://212.118.41.183:1080` | 1149.066 | 3/3 |
@@ -17,7 +10,14 @@ Measured 2026-12-15 07:45 UTC on the self-hosted runner. Median homepage downloa
 | 3 | `socks4a://46.38.138.184:1080` | 1616.436 | 3/3 |
 | 4 | `socks5h://46.38.138.184:1080` | 1653.506 | 3/3 |
 | 5 | `http://41.196.16.233:1981` | 2563.561 | 3/3 |
+
+Measured 2026-12-15 07:45 UTC (2026-12-15 11:15 Tehran time, `Asia/Tehran`) on the self-hosted runner. Median homepage download time to `www.youtube.com`.
 <!-- proxy-report:end -->
+
+The runner's systemd timer triggers the GitHub Actions benchmark hourly from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59 Tehran time. The timer uses a local token with **Actions: Read and write** access to this repository.
+On the self-hosted runner, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
+
+The workflow logs the five fastest proxies and waits for the runner's publisher to confirm the README update. The publisher pushes as `aKamrani`. Its token stays on the runner and needs **Contents: Read and write** in addition to the timer's **Actions: Read and write**. On the runner, use `sudo /usr/local/libexec/proxy-publisher/configure-proxy-token.py` to validate and install a replacement.
 
 Collect public HTTP, HTTPS, SOCKS4, and SOCKS5 proxy addresses from multiple sources. Use the latency checker to test HTTP proxies against `https://www.youtube.com/` and rank the ones that respond.
 
