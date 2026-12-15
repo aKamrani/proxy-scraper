@@ -2,15 +2,17 @@ name: YouTube proxy latency
 
 on:
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Apply the Tehran scheduling window
+        type: boolean
+        default: false
   push:
     branches: [master]
     paths:
-      - .github/workflows/proxy-latency.yml
       - proxy_report.py
       - proxyScraper.py
       - test-and-sort-by-latency.py
-  schedule:
-    - cron: '30 1-19 * * *'
 
 permissions: {}
 
@@ -28,10 +30,10 @@ jobs:
       - name: Check Tehran time
         id: window
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          ENFORCE_WINDOW: ${{ github.event_name != 'workflow_dispatch' || inputs.scheduled }}
         run: |
           time_now="$(TZ=Asia/Tehran date +%H%M)"
-          if [[ "$EVENT_NAME" != workflow_dispatch ]] && (( 10#$time_now < 500 || 10#$time_now >= 2359 )); then
+          if [[ "$ENFORCE_WINDOW" == true ]] && (( 10#$time_now < 500 || 10#$time_now >= 2359 )); then
             echo "Skipping delayed run outside the benchmark window."
             echo "allowed=false" >> "$GITHUB_OUTPUT"
           else
@@ -45,10 +47,10 @@ jobs:
         if: steps.window.outputs.allowed == 'true'
         env:
           RESULT_DIR: ${{ runner.temp }}/proxy-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
-          EVENT_NAME: ${{ github.event_name }}
+          ENFORCE_WINDOW: ${{ github.event_name != 'workflow_dispatch' || inputs.scheduled }}
         run: |
           limit=105m
-          if [[ "$EVENT_NAME" != workflow_dispatch ]]; then
+          if [[ "$ENFORCE_WINDOW" == true ]]; then
             close="$(TZ=Asia/Tehran date -d 'today 23:59:00' +%s)"
             remaining=$((close - $(date +%s)))
             if (( remaining <= 0 )); then

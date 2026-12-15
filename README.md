@@ -2,7 +2,7 @@
 
 ## Latest latency report
 
-GitHub Actions schedules the benchmark hourly from 05:00 through 23:00 Tehran time (01:30 through 19:30 UTC). Actual starts can be delayed. Scheduled testing stops at 23:59 Tehran time.
+The runner's systemd timer triggers the GitHub Actions benchmark hourly from 05:00 through 23:00 Tehran time. Scheduled testing stops at 23:59 Tehran time. The timer uses a local token with **Actions: Read and write** access to this repository.
 On the self-hosted runner, the scraper retries unavailable sources through `socks5h://127.0.0.1:10808`. The checker tests every unique public address and protocol it collects. Its YouTube requests use the candidate proxies directly.
 
 The workflow logs the five fastest proxies and passes the report to a separate publisher on the runner machine. The publisher updates this README as `aKamrani` using a token stored only on that machine.

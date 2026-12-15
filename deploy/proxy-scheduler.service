@@ -1,0 +1,16 @@
+[Unit]
+Description=Trigger the GitHub Actions proxy benchmark
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/proxy-scheduler/dispatch-benchmark.py
+LoadCredential=github-token:/etc/proxy-publisher.token
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+TimeoutStartSec=30
